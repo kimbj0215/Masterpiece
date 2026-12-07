@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Story (Web Version)</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <!-- 폰트어썸 (아이콘용) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet 지도를 위한 OpenStreetMap 엔진 CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- 1. 로그인 화면 -->
+        <div id="loginScreen" class="screen">
+            <div class="app-bar">Masterpiece 로그인</div>
+            <div class="content login-content">
+                <input type="email" id="emailInput" placeholder="이메일 (예: test@example.com)">
+                <input type="password" id="passwordInput" placeholder="비밀번호">
+                <button id="loginBtn" class="primary-btn">로그인</button>
+                <button id="signUpBtn" class="logout-btn" style="margin-top: 10px;">회원가입</button>
+                <div id="loginStatus" style="font-size: 13px; color: #f43f5e; text-align: center; margin-top: 8px;"></div>
+            </div>
+        </div>
+
+        <!-- 2. 메인 대시보드 화면 -->
+        <div id="dashboardScreen" class="screen hidden">
+            <div class="content">
+                <!-- 날씨 카드 -->
+                <div class="weather-card">
+                    <div>
+                        <div class="weather-title">오늘의 날씨</div>
+                        <div class="weather-temp">--°</div>
+                    </div>
+                    <div class="weather-icon">☀️</div>
+                </div>
+
+                <!-- 타이틀 -->
+                <div class="title-section">
+                    <h1>My Story</h1>
+                    <p>Make Your Story</p>
+                </div>
+
+                <!-- 오늘 일정 & 전체 일정 -->
+                <div class="row-cards">
+                    <div class="card today-card">
+                        <div class="card-title">오늘의 일정</div>
+                        <div id="todayScheduleList" class="today-list">
+                            <!-- 일정 목록 -->
+                        </div>
+                    </div>
+                    <div class="card calendar-card" id="goToCalendarBtn">
+                        <i class="fa-solid fa-calendar-days"></i>
+                        <div class="card-title">전체 일정</div>
+                        <div class="card-subtitle">관리하기</div>
+                    </div>
+                </div>
+
+                <!-- 가계부 & 지도 -->
+                <div class="gradient-card ledger-card" id="goToLedgerBtn">
+                    <div class="card-title">💸 나의 가계부</div>
+                    <div class="card-subtitle">수입/지출 내역 확인하러 가기</div>
+                </div>
+                <div class="gradient-card map-card" id="goToMapBtn">
+                    <div class="card-title">🗺️ 나의 지도</div>
+                    <div class="card-subtitle">나만의 장소 확인하러 가기</div>
+                </div>
+
+                <button id="logoutBtn" class="logout-btn">로그아웃</button>
+            </div>
+        </div>
+
+        <!-- 3. 달력 화면 -->
+        <div id="calendarScreen" class="screen hidden">
+            <div class="app-bar">
+                <button id="backToDashBtn" class="icon-btn"><i class="fa-solid fa-arrow-left"></i></button>
+                <span>일정 관리</span>
+                <button class="icon-btn" style="visibility: hidden;"><i class="fa-solid fa-share"></i></button>
+            </div>
+
+            <!-- 달력 UI -->
+            <div class="calendar-container">
+                <div class="calendar-header">
+                    <button id="prevMonth"><i class="fa-solid fa-chevron-left"></i></button>
+                    <h2 id="currentMonthYear">2026. 08</h2>
+                    <button id="nextMonth"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+                <div class="calendar-grid-header">
+                    <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+                </div>
+                <div id="calendarGrid" class="calendar-grid">
+                    <!-- 자바스크립트로 날짜 생성 -->
+                </div>
+            </div>
+
+            <!-- 선택된 날짜의 일정 리스트 -->
+            <div class="selected-events-list">
+                <ul id="eventList"></ul>
+            </div>
+
+            <!-- 플로팅 액션 버튼 (FAB) -->
+            <button id="fabAddBtn" class="fab"><i class="fa-solid fa-plus"></i></button>
+        </div>
+
+        <!-- 4. 나의 가계부 화면 -->
+        <div id="ledgerScreen" class="screen hidden">
+            <div class="app-bar">
+                <button id="backFromLedgerBtn" class="icon-btn"><i class="fa-solid fa-arrow-left"></i></button>
+                <span>나의 가계부</span>
+                <button class="icon-btn" style="visibility: hidden;"><i class="fa-solid fa-share"></i></button>
+            </div>
+            <div class="content">
+                <!-- 뷰 전환 탭 (리스트 / 달력 / 나의 재산) -->
+                <div class="view-toggle-bar">
+                    <button id="ledgerViewListBtn" class="tab-btn active"><i class="fa-solid fa-list"></i> 내역 리스트</button>
+                    <button id="ledgerViewCalBtn" class="tab-btn"><i class="fa-solid fa-calendar-days"></i> 가계부 달력</button>
+                    <button id="ledgerViewAssetBtn" class="tab-btn"><i class="fa-solid fa-chart-line"></i> 나의 재산</button>
+                </div>
+
+                <!-- 4-1. 내역 리스트 뷰 -->
+                <div id="ledgerListView" class="ledger-view-section">
+                    <!-- 요약 카드 -->
+                    <div class="ledger-summary">
+                        <div class="summary-item income">
+                            <span>총 수입</span>
+                            <strong id="totalIncome">0원</strong>
+                        </div>
+                        <div class="summary-item expense">
+                            <span>총 지출</span>
+                            <strong id="totalExpense">0원</strong>
+                        </div>
+                        <div class="summary-item balance">
+                            <span>순 잔액</span>
+                            <strong id="totalBalance">0원</strong>
+                        </div>
+                    </div>
+
+                    <!-- 가계부 입력 카드 -->
+                    <div class="input-card ledger-input-card">
+                        <div class="ledger-type-group">
+                            <label><input type="radio" name="ledgerType" value="expense" checked> 🔴 지출</label>
+                            <label><input type="radio" name="ledgerType" value="income"> 🟢 수입</label>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <select id="ledgerCategory" style="padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-weight: bold; background: white; flex: 1;">
+                                <option value="식비">🍽️ 식비</option>
+                                <option value="쇼핑">🛍️ 쇼핑</option>
+                                <option value="교통">🚗 교통</option>
+                                <option value="주거/통신">🏠 주거/통신</option>
+                                <option value="기타">📌 기타</option>
+                                <option value="custom">✏️ 직접 입력</option>
+                            </select>
+                            <input type="text" id="customCategoryInput" class="hidden" placeholder="직접 입력 (예: 의료비)" autocomplete="off" style="flex: 1;">
+                        </div>
+                        <input type="text" id="ledgerTitle" placeholder="내역 제목 (예: 점심 식사)" autocomplete="off">
+                        <input type="number" id="ledgerAmount" placeholder="금액 (원)" autocomplete="off">
+                        <input type="date" id="ledgerDate">
+                        <button id="addLedgerBtn" class="primary-btn">➕ 내역 추가</button>
+                    </div>
+
+                    <!-- 내역 리스트 -->
+                    <div class="selected-events-list">
+                        <ul id="ledgerList"></ul>
+                    </div>
+                </div>
+
+                <!-- 4-2. 가계부 달력 뷰 -->
+                <div id="ledgerCalendarView" class="ledger-view-section hidden">
+                    <div class="calendar-container">
+                        <div class="calendar-header">
+                            <button id="prevLedgerMonth"><i class="fa-solid fa-chevron-left"></i></button>
+                            <h2 id="currentLedgerMonthYear">2026. 09</h2>
+                            <button id="nextLedgerMonth"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                        <div class="calendar-grid-header">
+                            <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+                        </div>
+                        <div id="ledgerCalendarGrid" class="calendar-grid">
+                            <!-- 자바스크립트로 가계부 달력 생성 -->
+                        </div>
+                    </div>
+                    <!-- 선택된 날짜의 가계부 내역 상세 -->
+                    <div class="selected-events-list" style="margin-top: 15px;">
+                        <h4 id="selectedLedgerDateTitle" style="padding: 10px 15px; margin: 0; font-size: 14px; color: #64748b; font-weight: bold;">날짜를 선택하면 내역이 표시됩니다.</h4>
+                        <ul id="selectedLedgerDateList"></ul>
+                    </div>
+                </div>
+
+                <!-- 4-3. 나의 재산 그래프 뷰 -->
+                <div id="ledgerAssetView" class="ledger-view-section hidden">
+                    <!-- 재산 요약 카드 -->
+                    <div class="asset-summary-card">
+                        <div class="asset-summary-header">
+                            <span>현재 총 재산</span>
+                            <span id="assetTrendBadge" class="asset-trend-badge flat">기록 없음</span>
+                        </div>
+                        <h2 id="currentTotalAsset">0원</h2>
+                    </div>
+
+                    <!-- 재산 입력 카드 -->
+                    <div class="input-card asset-input-card">
+                        <h4 style="margin:0 0 10px 0; color:#334155; font-size:14px;"><i class="fa-solid fa-plus-circle"></i> 새로운 재산 기록</h4>
+                        <input type="text" id="assetTitle" placeholder="메모 (예: 9월 총 자산, 주식/예금 집계)" autocomplete="off">
+                        <input type="number" id="assetAmount" placeholder="총 재산 금액 (원 단위, 예: 150000000)" autocomplete="off">
+                        <input type="date" id="assetDate">
+                        <button id="addAssetBtn" class="primary-btn" style="background: linear-gradient(135deg, #10B981, #059669);">📈 재산 기록 추가</button>
+                    </div>
+
+                    <!-- 차트 카드 -->
+                    <div class="asset-chart-card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                            <h4 style="margin:0; font-size:14px; color:#1e293b;"><i class="fa-solid fa-chart-line" style="color:#10B981;"></i> 재산 변동 추이 (상승/하락)</h4>
+                            <span style="font-size:11px; color:#94a3b8;">날짜 순서별</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="assetChartCanvas" height="200"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 재산 히스토리 리스트 -->
+                    <div class="selected-events-list" style="margin-top: 15px;">
+                        <h4 style="padding: 10px 15px; margin: 0; font-size: 14px; color: #64748b; font-weight: bold;">📋 히스토리 내역</h4>
+                        <ul id="assetList"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. 나의 장소 서랍장 화면 -->
+        <div id="mapScreen" class="screen hidden">
+            <div class="app-bar">
+                <button id="backFromMapBtn" class="icon-btn"><i class="fa-solid fa-arrow-left"></i></button>
+                <span>나의 장소 서랍장</span>
+                <button class="icon-btn" style="visibility: hidden;"><i class="fa-solid fa-share"></i></button>
+            </div>
+            <div class="content map-content">
+                <!-- 태그 필터 칩 바 -->
+                <div class="category-filter-bar" id="tagFilterBar">
+                    <button class="cat-chip active" data-tag="all">전체 태그</button>
+                    <button class="cat-chip" data-tag="음식점">🍽️ 음식점</button>
+                    <button class="cat-chip" data-tag="카페">☕ 카페</button>
+                    <button class="cat-chip" data-tag="명소">🏞️ 명소</button>
+                    <button class="cat-chip" data-tag="숙소">🏨 숙소</button>
+                    <button class="cat-chip" data-tag="기타">📌 기타</button>
+                </div>
+
+                <!-- 장소 등록 입력 카드 -->
+                <div class="input-card map-input-card">
+                    <div style="display: flex; gap: 8px;">
+                        <select id="placeRegion" style="padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-weight: bold; background: white; flex: 1;">
+                            <option value="부산">🌊 부산</option>
+                            <option value="서울">🏙️ 서울</option>
+                            <option value="제주">🌴 제주</option>
+                            <option value="강원">⛰️ 강원</option>
+                            <option value="기타" selected>📍 기타 도시</option>
+                        </select>
+                        <select id="placeTag" style="padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-weight: bold; background: white; flex: 1;">
+                            <option value="음식점">🍽️ 음식점</option>
+                            <option value="카페">☕ 카페</option>
+                            <option value="명소">🏞️ 명소</option>
+                            <option value="숙소">🏨 숙소</option>
+                            <option value="기타" selected>📌 기타</option>
+                        </select>
+                    </div>
+                    <input type="text" id="placeTitle" placeholder="가게/장소 이름 (예: 해운대 암소갈비)" autocomplete="off">
+                    <input type="text" id="placeNotes" placeholder="상세 메모 또는 주소 (예: 생갈비 맛집! 예약 필수)" autocomplete="off">
+                    <button id="addPlaceBtn" class="primary-btn">📂 서랍에 장소 추가하기</button>
+                </div>
+
+                <!-- 도시별 아코디언 서랍 컨테이너 -->
+                <div id="drawersContainer" class="drawers-container">
+                    <!-- 서랍 카드들이 자바스크립트로 생성됨 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달: 일정 추가/수정 -->
+    <div id="scheduleModal" class="modal hidden">
+        <div class="modal-content">
+            <h3 id="modalTitle">일정 추가</h3>
+            <input type="text" id="modalSubject" placeholder="제목 (필수)">
+            <textarea id="modalContext" placeholder="상세 내용" rows="3"></textarea>
+
+            <div class="date-pickers">
+                <div>
+                    <label>시작일</label>
+                    <input type="date" id="modalStartDate">
+                </div>
+                <div>
+                    <label>종료일</label>
+                    <input type="date" id="modalEndDate">
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button id="modalCancelBtn" class="text-btn">취소</button>
+                <button id="modalSaveBtn" class="primary-btn">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Supabase 및 메인 스크립트 모듈 -->
+    <script type="module" src="script.js"></script>
+</body>
+
+</html>

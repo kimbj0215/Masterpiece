@@ -1,0 +1,16 @@
+{
+  "name": "My Story Widget",
+  "short_name": "MyStory",
+  "description": "Supabase 바탕화면 위젯 일정 관리 애플리케이션",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#e0e5ec",
+  "theme_color": "#6C63FF",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3652/3652191.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
