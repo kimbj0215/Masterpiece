@@ -39,49 +39,11 @@ masterpiece/
 
 ## 4. Supabase 데이터베이스 테이블 셋업 (SQL)
 
-Supabase 대시보드의 **SQL Editor**에서 실행하시면 `places` (장소 서랍), `ledgers` (가계부), `assets` (나의 재산) 테이블 및 RLS 보안 정책이 자동 생성되어 영구 저장됩니다!
+Supabase 대시보드의 **SQL Editor**에서 아래 스키마 파일의 SQL을 실행하면 프로젝트에 필요한 테이블(`assets`, `ledgers`, `places`, `schedules`, `security_tree`, `honeypot_logs`)과 RLS 보안 정책이 한 번에 생성됩니다.
 
-```sql
--- 1. 장소 서랍 테이블 (places)
-CREATE TABLE IF NOT EXISTS public.places (
-    id TEXT PRIMARY KEY,
-    region TEXT DEFAULT '기타', -- 부산, 서울, 제주, 강원, 기타
-    tag TEXT DEFAULT '기타',    -- 음식점, 카페, 명소, 숙소, 기타
-    title TEXT NOT NULL,
-    notes TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
+- [Supabase 테이블 설정 SQL 보기 (`supabase/schema.sql`)](./supabase/schema.sql)
 
-ALTER TABLE public.places ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Enable all access for places" ON public.places FOR ALL USING (true) WITH CHECK (true);
-
--- 2. 가계부 테이블 (ledgers)
-CREATE TABLE IF NOT EXISTS public.ledgers (
-    id TEXT PRIMARY KEY,
-    type TEXT NOT NULL,         -- 'income' or 'expense'
-    category TEXT DEFAULT '기타', -- '식비', '쇼핑', '월급' 등 (직접 입력 지원)
-    title TEXT NOT NULL,
-    amount NUMERIC DEFAULT 0,
-    date DATE,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-ALTER TABLE public.ledgers ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Enable all access for ledgers" ON public.ledgers FOR ALL USING (true) WITH CHECK (true);
-
--- 3. 나의 재산 테이블 (assets)
-CREATE TABLE IF NOT EXISTS public.assets (
-    id TEXT PRIMARY KEY,
-    amount NUMERIC NOT NULL,     -- 총 재산 금액 (원)
-    date DATE NOT NULL,          -- 기준 날짜
-    title TEXT DEFAULT '자산 기록', -- 메모/제목
-    notes TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-ALTER TABLE public.assets ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Enable all access for assets" ON public.assets FOR ALL USING (true) WITH CHECK (true);
-```
+> **참고:** 새 DB에서 실행할 때는 `schema.sql` 맨 아랫줄 `security_tree` 정책의 `'Your-uid'`를 본인 계정의 Supabase Auth UUID로 교체한 뒤 실행하세요.
 
 ---
 
