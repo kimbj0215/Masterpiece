@@ -1,0 +1,12 @@
+{
+  "primary_market": "US",
+  "investment_style": "미국 CNN 공포·탐욕 지수(Fear & Greed Index)가 공포(Fear) 또는 극단적 공포(Extreme Fear) 구간일 때 분할 매수 기회를 탐색하는 투자 스타일",
+  "key_indicators": [
+    "CNN Fear & Greed Index (공포·탐욕 지수)",
+    "VIX (변동성 지수)",
+    "USD/KRW 환율",
+    "나스닥 100 및 S&P 500 지수"
+  ],
+  "watchlist": ["QQQ", "TQQQ", "NVDA", "TSLA", "AAPL"],
+  "custom_notes": "단기 변동성보다 거시경제 이벤트, 금리 발표, 실적 가이던스 변화를 중요하게 봄"
+}

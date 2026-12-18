@@ -42,3 +42,5 @@ desktop.ini
 *.log
 *.tmp
 *.temp
+
+stock_agent/.toss_token_cache.json
